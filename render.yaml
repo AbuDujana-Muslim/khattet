@@ -1,0 +1,22 @@
+# Render Blueprint — push the repo to GitHub, then New + > Blueprint on Render.
+services:
+  - type: web
+    name: khattet
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      # Optional: real AI model (any OpenAI-compatible API; OpenRouter by default)
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_MODEL
+        value: meta-llama/llama-3.2-3b-instruct:free
+      # Optional but recommended for production map tiles (see README)
+      - key: TILE_URL
+        value: https://tile.openstreetmap.org/{z}/{x}/{y}.png
+      - key: CONTACT_EMAIL
+        sync: false
