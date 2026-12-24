@@ -15,7 +15,12 @@ services:
         sync: false
       - key: LLM_MODEL
         value: meta-llama/llama-3.2-3b-instruct:free
-      # Optional but recommended for production map tiles (see README)
+      # Offline vector map (syria.pmtiles, ~300 MB): direct link to the file, downloaded at boot (see README)
+      - key: PMTILES_URL
+        sync: false
+      - key: PMTILES_PATH
+        value: /tmp/syria.pmtiles
+      # Only used as a fallback while the PMTiles file is missing
       - key: TILE_URL
         value: https://tile.openstreetmap.org/{z}/{x}/{y}.png
       - key: CONTACT_EMAIL

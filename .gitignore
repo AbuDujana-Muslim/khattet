@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 .venv/
 .env
+data/*.pmtiles
+data/*.part
+tools/node_modules/

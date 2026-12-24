@@ -3,6 +3,7 @@
 import { t, getLang, locale } from './i18n.js';
 import { getConfig } from './ui.js';
 import { dayColor, hasCoords, tripStats } from './store.js';
+import { styleFor, MapGL } from './map.js';
 import { routeKey, dayStats, fmtDist, fmtDur } from './geo.js';
 
 const W = 1240, H = 1754, M = 76;
@@ -26,6 +27,40 @@ function loadTile(url) {
   });
 }
 
+
+/** Paints the basemap with an offscreen MapLibre map; returns a point → canvas projector, or null when vector tiles are unavailable. */
+async function renderVector(ctx, x, y, w, h, pts) {
+  let map = null, box = null;
+  try {
+    const { style, vector } = await styleFor({ dark: false, quiet: true });
+    if (!vector) return null;
+    box = document.createElement('div');
+    box.style.cssText = `position:fixed;left:-10000px;top:0;width:${w}px;height:${h}px;pointer-events:none`;
+    document.body.append(box);
+    const lngs = pts.map((p) => p.lng), lats = pts.map((p) => p.lat);
+    const opts = { container: box, style, interactive: false, attributionControl: false, fadeDuration: 0, canvasContextAttributes: { preserveDrawingBuffer: true }, pixelRatio: 1.5, maxZoom: 17 };
+    if (pts.length > 1) { opts.bounds = [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]]; opts.fitBoundsOptions = { padding: 80, maxZoom: 16 }; }
+    else { opts.center = [lngs[0], lats[0]]; opts.zoom = 14; }
+    map = new MapGL(opts);
+    await new Promise((res, rej) => { map.once('load', res); setTimeout(() => rej(new Error('timeout')), 15000); });
+    const t0 = Date.now();
+    while (!map.loaded() && Date.now() - t0 < 15000) await new Promise((r) => setTimeout(r, 100));
+    await new Promise((r) => setTimeout(r, 300));
+    const rendered = new Promise((r) => map.once('render', r));
+    map.triggerRepaint();
+    await rendered;
+    ctx.drawImage(map.getCanvas(), x, y, w, h);
+    const z = map.getZoom(), c = map.getCenter();
+    const cx = lonToPx(c.lng, z, 2), cy = latToPx(c.lat, z, 2);
+    map.remove(); box.remove();
+    return (p) => [x + w / 2 + lonToPx(p.lng, z, 2) - cx, y + h / 2 + latToPx(p.lat, z, 2) - cy];
+  } catch (e) {
+    try { map?.remove(); } catch (err) { /* ignore */ }
+    box?.remove();
+    return null;
+  }
+}
+
 async function drawMap(ctx, x, y, w, h, trip, days, tpl) {
   ctx.save();
   ctx.beginPath(); ctx.roundRect(x, y, w, h, 18); ctx.clip();
@@ -38,31 +73,34 @@ async function drawMap(ctx, x, y, w, h, trip, days, tpl) {
     ctx.restore();
     return;
   }
-  const S = 1.5;
-  const lats = pts.map((p) => p.lat), lngs = pts.map((p) => p.lng);
-  const bb = { n: Math.max(...lats), s: Math.min(...lats), e: Math.max(...lngs), w: Math.min(...lngs) };
-  let z = 17;
-  if (pts.length > 1) {
-    for (; z > 3; z--) {
-      const dx = lonToPx(bb.e, z, S) - lonToPx(bb.w, z, S), dy = latToPx(bb.s, z, S) - latToPx(bb.n, z, S);
-      if (dx <= w - 140 && dy <= h - 140) break;
+  let P = await renderVector(ctx, x, y, w, h, pts);
+  if (!P) {
+    const S = 1.5;
+    const lats = pts.map((p) => p.lat), lngs = pts.map((p) => p.lng);
+    const bb = { n: Math.max(...lats), s: Math.min(...lats), e: Math.max(...lngs), w: Math.min(...lngs) };
+    let z = 17;
+    if (pts.length > 1) {
+      for (; z > 3; z--) {
+        const dx = lonToPx(bb.e, z, S) - lonToPx(bb.w, z, S), dy = latToPx(bb.s, z, S) - latToPx(bb.n, z, S);
+        if (dx <= w - 140 && dy <= h - 140) break;
+      }
+    } else z = 15;
+    const cx = (lonToPx(bb.e, z, S) + lonToPx(bb.w, z, S)) / 2, cy = (latToPx(bb.s, z, S) + latToPx(bb.n, z, S)) / 2;
+    const ox = cx - w / 2, oy = cy - h / 2;
+    const T = 256 * S;
+    const tx0 = Math.floor(ox / T), tx1 = Math.floor((ox + w) / T), ty0 = Math.floor(oy / T), ty1 = Math.floor((oy + h) / T);
+    const jobs = [];
+    const maxT = 2 ** z;
+    for (let tx = tx0; tx <= tx1; tx++) for (let ty = ty0; ty <= ty1; ty++) {
+      if (ty < 0 || ty >= maxT) continue;
+      const wx = ((tx % maxT) + maxT) % maxT;
+      jobs.push(loadTile(tpl.replace('{z}', z).replace('{x}', wx).replace('{y}', ty).replace('{s}', 'a').replace('{r}', '')).then((img) => ({ img, tx, ty })));
     }
-  } else z = 15;
-  const cx = (lonToPx(bb.e, z, S) + lonToPx(bb.w, z, S)) / 2, cy = (latToPx(bb.s, z, S) + latToPx(bb.n, z, S)) / 2;
-  const ox = cx - w / 2, oy = cy - h / 2;
-  const T = 256 * S;
-  const tx0 = Math.floor(ox / T), tx1 = Math.floor((ox + w) / T), ty0 = Math.floor(oy / T), ty1 = Math.floor((oy + h) / T);
-  const jobs = [];
-  const maxT = 2 ** z;
-  for (let tx = tx0; tx <= tx1; tx++) for (let ty = ty0; ty <= ty1; ty++) {
-    if (ty < 0 || ty >= maxT) continue;
-    const wx = ((tx % maxT) + maxT) % maxT;
-    jobs.push(loadTile(tpl.replace('{z}', z).replace('{x}', wx).replace('{y}', ty).replace('{s}', 'a').replace('{r}', '')).then((img) => ({ img, tx, ty })));
+    for (const { img, tx, ty } of await Promise.all(jobs)) {
+      if (img) ctx.drawImage(img, x + tx * T - ox, y + ty * T - oy, T, T);
+    }
+    P = (p) => [x + lonToPx(p.lng, z, S) - ox, y + latToPx(p.lat, z, S) - oy];
   }
-  for (const { img, tx, ty } of await Promise.all(jobs)) {
-    if (img) ctx.drawImage(img, x + tx * T - ox, y + ty * T - oy, T, T);
-  }
-  const P = (p) => [x + lonToPx(p.lng, z, S) - ox, y + latToPx(p.lat, z, S) - oy];
 
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   for (const { d, i } of days) {

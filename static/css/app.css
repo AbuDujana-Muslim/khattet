@@ -200,8 +200,7 @@ textarea.input { min-height: 86px; resize: vertical; }
 
 /* map */
 #map { position: absolute; inset: 0; background: var(--surface-2); z-index: 1; }
-.leaflet-container { font-family: inherit; }
-:root[data-theme="dark"] .leaflet-tile { filter: brightness(.72) contrast(1.05) saturate(.8); }
+.maplibregl-map { font-family: inherit; }
 .map-chips { position: absolute; z-index: 500; inset-inline: 10px; top: 10px; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; pointer-events: none; }
 .map-chips::-webkit-scrollbar { display: none; }
 .map-chips .tab { pointer-events: auto; box-shadow: var(--shadow); min-height: 38px; padding: 0 14px; font-size: 14px; }
@@ -218,9 +217,12 @@ textarea.input { min-height: 86px; resize: vertical; }
 .me.has-heading::after { content: ""; position: absolute; left: 50%; top: -12px; margin-left: -6px; border: 6px solid transparent; border-bottom: 10px solid #2f7be0; border-top: 0; transform-origin: 6px 22px; transform: rotate(var(--hd, 0deg)); }
 .popup { min-width: 150px; display: grid; gap: 6px; font-family: inherit; }
 .popup b { font-size: 15px; }
-.popup small { color: #666; }
+.popup small { color: var(--muted); }
 .popup .btn { min-height: 36px; font-size: 14px; padding: 0 10px; color: #fff; }
-.leaflet-popup-content { margin: 12px 14px; }
+.maplibregl-popup-content { padding: 12px 14px; border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: var(--surface); }
+.maplibregl-popup-close-button { font-size: 20px; padding: 2px 8px; color: var(--muted); }
+.pin-wrap { cursor: pointer; }
 .nav-panel { position: absolute; z-index: 650; inset-inline: 10px; bottom: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); padding: 12px 14px; display: grid; gap: 10px; }
 .nav-main { display: flex; align-items: center; gap: 12px; }
 .nav-arrow { width: 54px; height: 54px; border-radius: 16px; background: var(--primary); color: var(--on-primary); display: grid; place-items: center; flex: none; }
@@ -234,7 +236,7 @@ textarea.input { min-height: 86px; resize: vertical; }
 .stat { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
 .stat b { font-weight: 700; }
 .warn-box { background: var(--danger-soft); color: var(--danger); border-radius: 12px; padding: 10px 12px; font-weight: 600; font-size: 14px; margin: 10px 0; }
-.leaflet-control-attribution { font-size: 10px; }
+.maplibregl-ctrl-attrib { font-size: 10px; }
 
 /* assistant */
 .chat { display: flex; flex-direction: column; gap: 10px; }

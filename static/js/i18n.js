@@ -27,17 +27,17 @@ const ar = {
   downloadPdf: 'تنزيل PDF', pdfSaved: 'تم تنزيل الملف', shareFile: 'مشاركة الملف', shareUnsupported: 'المشاركة غير مدعومة في هذا المتصفح', copyText: 'نسخ الخطة كنص', copied: 'تم النسخ', copyFailed: 'تعذّر النسخ',
 
   // map
-  allDays: 'الكل', fitTrip: 'عرض الرحلة كاملة', mapNoTrip: 'افتح رحلة من «رحلاتي» لعرض أماكنها ومسارها هنا.', goToTrips: 'إلى رحلاتي', mapNoLocated: 'لا توجد أماكن محدّدة الموقع في هذه الرحلة بعد.',
+  allDays: 'الكل', mapFileMissing: 'ملف الخريطة المحلية غير موجود على الخادم — تُعرض خريطة الإنترنت بدلاً منه.', fitTrip: 'عرض الرحلة كاملة', mapNoTrip: 'افتح رحلة من «رحلاتي» لعرض أماكنها ومسارها هنا.', goToTrips: 'إلى رحلاتي', mapNoLocated: 'لا توجد أماكن محدّدة الموقع في هذه الرحلة بعد.',
   startNav: 'ابدأ الملاحة', endNav: 'إنهاء', remaining: 'المتبقي', eta: 'الوصول خلال', headTo: 'اتجه نحو {name}', straightLine: 'خط مستقيم — الاتجاه نسبة لحركتك', straightLineNorth: 'خط مستقيم — تحرّك ليظهر الاتجاه',
   navStraight: 'لا يتوفر مسار طرق الآن، سنوجّهك بخط مستقيم نحو الوجهة.', rerouting: 'خرجت عن المسار — جارٍ إعادة الحساب', arrivedAt: 'وصلت إلى {name}', nextStop: 'التالي: {name}',
   gpsSearching: 'جارٍ البحث عن إشارة GPS…', gpsDenied: 'لم تُمنح صلاحية الموقع. فعّلها من إعدادات المتصفح.', gpsUnavailable: 'الجهاز لا يدعم تحديد الموقع', gpsWeak: 'إشارة GPS ضعيفة',
   pickHint: 'اضغط على الخريطة لاختيار الموقع',
 
   // offline maps
-  downloadMap: 'تحميل المنطقة للعمل بلا إنترنت', downloadHint: 'سيتم حفظ الخريطة الظاهرة حالياً على جهازك لتعمل دون اتصال. قرّب أو بعّد الخريطة لتحديد المنطقة.',
-  regionName: 'اسم المنطقة', regionN: 'منطقة {n}', maxZoom: 'أقصى تقريب:', maxZoomHint: 'كلما زاد التقريب زادت التفاصيل (الشوارع) وزاد الحجم.', zoomRange: 'مستويات التقريب', tiles: 'مربع خريطة', estSize: 'الحجم التقريبي',
-  areaTooLarge: 'المنطقة كبيرة (الحد {max} مربع). قرّب الخريطة أكثر أو قلّل أقصى تقريب.', startDownload: 'ابدأ التحميل', needInternet: 'يلزم اتصال بالإنترنت للتحميل', downloadFailed: 'فشل التحميل. تأكد من الاتصال وحاول مجدداً.',
-  mapSaved: 'تم حفظ «{name}» للعمل بلا إنترنت', offlineUnsupported: 'المتصفح لا يدعم حفظ الخرائط',
+  downloadMap: 'الخريطة بلا إنترنت', downloadHint: 'سيُحمَّل ملف خريطة سوريا كاملاً مرة واحدة ويُحفظ على جهازك، فتعمل الخريطة بعدها بلا إنترنت. يُفضَّل استخدام شبكة Wi-Fi.', estSize: 'الحجم',
+  startDownload: 'ابدأ التحميل', needInternet: 'يلزم اتصال بالإنترنت للتحميل', downloadFailed: 'فشل التحميل. تأكد من الاتصال وحاول مجدداً.',
+  mapSaved: 'تم حفظ خريطة سوريا للعمل بلا إنترنت', offlineUnsupported: 'المتصفح لا يدعم حفظ الخرائط',
+  dlRunning: 'جارٍ تحميل الخريطة…', dlKeepOpen: 'أبقِ التطبيق مفتوحاً حتى ينتهي التحميل.', dlReady: 'الخريطة محفوظة على جهازك وتعمل بلا إنترنت.', dlOutdated: 'يتوفر إصدار أحدث من الخريطة.', dlUpdate: 'تحديث الخريطة',
 
   // assistant
   aiPlaceholder: 'اسأل عن المسار أو الميزانية أو الوقت…', q1: 'رتّب مسار اليوم', q2: 'وزّع الميزانية', q3: 'اقترح جدولاً زمنياً', q4: 'نصائح للرحلة',
@@ -53,7 +53,7 @@ const ar = {
 
   // settings
   appearance: 'المظهر', themeAuto: 'تلقائي', themeLight: 'نهاري', themeDark: 'ليلي', language: 'لغة التطبيق',
-  offlineMaps: 'الخرائط المحمّلة', noRegions: 'لم تحمّل أي منطقة بعد.', totalSize: 'الإجمالي', downloadNewRegion: 'تحميل منطقة جديدة', deleteMap: 'حذف الخريطة', deleteMapMsg: 'حذف «{name}» من الجهاز؟ لن تعمل هذه المنطقة بلا إنترنت.',
+  offlineMaps: 'الخريطة بلا إنترنت', noMapYet: 'لم تحمّل الخريطة بعد.', mapOnDevice: 'خريطة سوريا محفوظة على الجهاز', manageMap: 'إدارة الخريطة', downloadNewRegion: 'تحميل خريطة سوريا', deleteMap: 'حذف الخريطة', deleteMapMsg: 'حذف الخريطة المحمّلة من الجهاز؟ لن تعمل الخريطة بلا إنترنت.',
   installApp: 'تثبيت التطبيق', installIos: 'للتثبيت على آيفون: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».', installed: 'تم تثبيت التطبيق',
   data: 'البيانات', storageUsed: 'المساحة المستخدمة', clearData: 'مسح البيانات المحفوظة', clearDataMsg: 'سيتم حذف كل الرحلات والمشتريات والمحادثة والخرائط المحمّلة من هذا الجهاز نهائياً.',
   nowOffline: 'أنت بلا إنترنت — رحلاتك والخرائط المحمّلة متاحة', nowOnline: 'عاد الاتصال بالإنترنت', updated: 'تم تحديث التطبيق، سيظهر الإصدار الجديد عند إعادة التشغيل', storageFull: 'مساحة التخزين ممتلئة: احذف خرائط أو رحلات قديمة',
@@ -85,16 +85,16 @@ const en = {
   exportPdf: 'Export & share', exportHint: 'A tidy PDF with a picture of the trip route on the map and each day’s schedule.', generating: 'Creating the file…', pdfReady: 'File is ready.', pdfFailed: 'Could not create the file',
   downloadPdf: 'Download PDF', pdfSaved: 'File downloaded', shareFile: 'Share file', shareUnsupported: 'Sharing is not supported in this browser', copyText: 'Copy plan as text', copied: 'Copied', copyFailed: 'Could not copy',
 
-  allDays: 'All', fitTrip: 'Show whole trip', mapNoTrip: 'Open a trip from “My trips” to see its places and route here.', goToTrips: 'Go to My trips', mapNoLocated: 'No located places in this trip yet.',
+  allDays: 'All', mapFileMissing: 'The local map file is missing on the server — showing online tiles instead.', fitTrip: 'Show whole trip', mapNoTrip: 'Open a trip from “My trips” to see its places and route here.', goToTrips: 'Go to My trips', mapNoLocated: 'No located places in this trip yet.',
   startNav: 'Start navigation', endNav: 'End', remaining: 'Remaining', eta: 'Arrive in', headTo: 'Head to {name}', straightLine: 'Straight line — relative to your movement', straightLineNorth: 'Straight line — start moving to see direction',
   navStraight: 'No road route available now; guiding you in a straight line.', rerouting: 'Off route — recalculating', arrivedAt: 'You arrived at {name}', nextStop: 'Next: {name}',
   gpsSearching: 'Looking for a GPS signal…', gpsDenied: 'Location permission denied. Enable it in browser settings.', gpsUnavailable: 'This device cannot get your location', gpsWeak: 'Weak GPS signal',
   pickHint: 'Tap the map to choose the location',
 
-  downloadMap: 'Download area for offline use', downloadHint: 'The map currently on screen will be saved on your device to work without a connection. Zoom to choose the area.',
-  regionName: 'Area name', regionN: 'Area {n}', maxZoom: 'Max zoom:', maxZoomHint: 'Higher zoom means more detail (streets) and a bigger download.', zoomRange: 'Zoom levels', tiles: 'map tiles', estSize: 'Approx. size',
-  areaTooLarge: 'Area too large (limit {max} tiles). Zoom in or lower the max zoom.', startDownload: 'Start download', needInternet: 'An internet connection is needed to download', downloadFailed: 'Download failed. Check your connection and retry.',
-  mapSaved: '“{name}” saved for offline use', offlineUnsupported: 'This browser cannot store maps',
+  downloadMap: 'Offline map', downloadHint: 'The whole Syria map file is downloaded once and kept on your device, so the map works without internet afterwards. Wi-Fi is recommended.', estSize: 'Size',
+  startDownload: 'Start download', needInternet: 'An internet connection is needed to download', downloadFailed: 'Download failed. Check your connection and retry.',
+  mapSaved: 'Syria map saved for offline use', offlineUnsupported: 'This browser cannot store maps',
+  dlRunning: 'Downloading the map…', dlKeepOpen: 'Keep the app open until the download finishes.', dlReady: 'The map is saved on your device and works offline.', dlOutdated: 'A newer version of the map is available.', dlUpdate: 'Update map',
 
   aiPlaceholder: 'Ask about route, budget or timing…', q1: 'Optimise today’s route', q2: 'Split the budget', q3: 'Suggest a schedule', q4: 'Trip tips',
   aiWelcome: 'Hi! I’m the **Khattet** assistant. Open a trip, then ask me for the **best stop order**, the **budget**, a **schedule** or **packing tips**.',
@@ -107,7 +107,7 @@ const en = {
   essentials: 'Drinking water|First-aid kit|Headlamp|Power bank|Dry food & nuts|Sunscreen|Hat|Matches & lighter|Trash bags|Compass',
 
   appearance: 'Appearance', themeAuto: 'Auto', themeLight: 'Light', themeDark: 'Dark', language: 'App language',
-  offlineMaps: 'Downloaded maps', noRegions: 'No area downloaded yet.', totalSize: 'Total', downloadNewRegion: 'Download a new area', deleteMap: 'Delete map', deleteMapMsg: 'Delete “{name}” from this device? It will no longer work offline.',
+  offlineMaps: 'Offline map', noMapYet: 'The map is not downloaded yet.', mapOnDevice: 'Syria map saved on this device', manageMap: 'Manage map', downloadNewRegion: 'Download Syria map', deleteMap: 'Delete map', deleteMapMsg: 'Delete the downloaded map from this device? The map will no longer work offline.',
   installApp: 'Install app', installIos: 'To install on iPhone: tap Share, then “Add to Home Screen”.', installed: 'App installed',
   data: 'Data', storageUsed: 'Storage used', clearData: 'Clear saved data', clearDataMsg: 'This permanently deletes all trips, shopping items, chat and downloaded maps from this device.',
   nowOffline: 'You are offline — trips and downloaded maps still work', nowOnline: 'Back online', updated: 'App updated; the new version appears on next launch', storageFull: 'Storage is full: delete old maps or trips',

@@ -11,6 +11,8 @@ No accounts, no database: trips live on the device.
 from __future__ import annotations
 
 import asyncio
+import contextlib
+import logging
 import os
 import re
 import time
@@ -20,6 +22,7 @@ from typing import Any
 import httpx
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -31,14 +34,70 @@ STATIC_DIR = BASE_DIR / "static"
 TILE_URL = os.getenv("TILE_URL", "https://tile.openstreetmap.org/{z}/{x}/{y}.png")
 TILE_ATTRIBUTION = os.getenv("TILE_ATTRIBUTION", "© OpenStreetMap contributors")
 MAX_OFFLINE_TILES = int(os.getenv("MAX_OFFLINE_TILES", "2000"))
+
+# Local vector basemap (PMTiles). Extract it once with the `pmtiles` CLI and drop it in ./data/.
+PMTILES_PATH = Path(os.getenv("PMTILES_PATH", BASE_DIR / "data" / "syria.pmtiles"))
+PMTILES_ROUTE = "/data/syria.pmtiles"
+PMTILES_BOUNDS = [35.6, 32.2, 42.5, 37.4]  # west, south, east, north
+PMTILES_MAXZOOM = 15
 NOMINATIM_URL = os.getenv("NOMINATIM_URL", "https://nominatim.openstreetmap.org").rstrip("/")
 OSRM_DRIVING_URL = os.getenv("OSRM_DRIVING_URL", "https://router.project-osrm.org").rstrip("/")
 OSRM_FOOT_URL = os.getenv("OSRM_FOOT_URL", "https://routing.openstreetmap.de/routed-foot").rstrip("/")
 CONTACT = os.getenv("CONTACT_EMAIL", "")
 USER_AGENT = f"Khattet/1.0 (trip planner PWA{'; ' + CONTACT if CONTACT else ''})"
 
-app = FastAPI(title="Khattet", version="1.0.0", docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json")
-app.add_middleware(GZipMiddleware, minimum_size=1024)
+PMTILES_URL = os.getenv("PMTILES_URL", "").strip()
+log = logging.getLogger("khattet")
+
+
+async def _download_pmtiles() -> None:
+    """Fetch syria.pmtiles from PMTILES_URL (GitHub Releases / R2 ...) when it is not on disk yet."""
+    tmp = PMTILES_PATH.with_suffix(".part")
+    try:
+        PMTILES_PATH.parent.mkdir(parents=True, exist_ok=True)
+        log.warning("downloading %s ...", PMTILES_URL)
+        async with httpx.AsyncClient(follow_redirects=True, timeout=httpx.Timeout(30, read=120)) as c:
+            async with c.stream("GET", PMTILES_URL) as r:
+                r.raise_for_status()
+                with tmp.open("wb") as f:
+                    async for chunk in r.aiter_bytes(1 << 20):
+                        f.write(chunk)
+        tmp.replace(PMTILES_PATH)
+        log.warning("syria.pmtiles ready (%d bytes)", PMTILES_PATH.stat().st_size)
+    except Exception as e:  # the app keeps working with the raster fallback
+        log.error("pmtiles download failed: %s", e)
+        with contextlib.suppress(OSError):
+            tmp.unlink()
+
+
+@contextlib.asynccontextmanager
+async def lifespan(_: FastAPI):
+    task = None
+    if PMTILES_URL and not PMTILES_PATH.exists():
+        task = asyncio.create_task(_download_pmtiles())   # in the background: the server answers health checks meanwhile
+    yield
+    if task and not task.done():
+        task.cancel()
+
+
+app = FastAPI(title="Khattet", version="2.0.0", lifespan=lifespan, docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json")
+
+
+class SelectiveGZip:
+    """GZip for the app, but never for /data/: Range requests need exact bytes of the file."""
+
+    def __init__(self, app):
+        self.app = app
+        self.gzip = GZipMiddleware(app, minimum_size=1024)
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope["path"].startswith("/data/"):
+            await self.app(scope, receive, send)
+        else:
+            await self.gzip(scope, receive, send)
+
+
+app.add_middleware(SelectiveGZip)
 
 
 # ------------------------------------------------------------------ utils
@@ -104,6 +163,22 @@ async def health():
     return {"ok": True, "app": "khattet"}
 
 
+def _pmtiles_info() -> dict[str, Any]:
+    try:
+        st = PMTILES_PATH.stat()
+    except OSError:
+        return {"available": False}
+    return {
+        "available": True,
+        "url": PMTILES_ROUTE,
+        "size": st.st_size,
+        "version": f"{st.st_size}-{int(st.st_mtime)}",  # changes when the file is replaced
+        "bounds": PMTILES_BOUNDS,
+        "maxzoom": PMTILES_MAXZOOM,
+        "attribution": "Protomaps © OpenStreetMap",
+    }
+
+
 @app.get("/api/config")
 async def config():
     return {
@@ -111,7 +186,73 @@ async def config():
         "tile_attribution": TILE_ATTRIBUTION,
         "max_offline_tiles": MAX_OFFLINE_TILES,
         "ai_engine": "llm" if assistant.llm_enabled() else "builtin",
+        "pmtiles": _pmtiles_info(),
     }
+
+
+def _parse_range(header: str, size: int) -> tuple[int, int] | None:
+    """Single `bytes=a-b` / `a-` / `-n` range → inclusive (start, end). None = ignore header.
+    Raises ValueError when the range cannot be satisfied (→ 416)."""
+    m = re.fullmatch(r"\s*bytes\s*=\s*(\d*)\s*-\s*(\d*)\s*", header or "")
+    if not m or (m.group(1) == "" and m.group(2) == ""):
+        return None  # malformed or multi-range: serve the whole file
+    if m.group(1) == "":  # suffix: last n bytes
+        n = int(m.group(2))
+        if n == 0:
+            raise ValueError
+        return max(0, size - n), size - 1
+    start = int(m.group(1))
+    end = int(m.group(2)) if m.group(2) else size - 1
+    if start >= size or end < start:
+        raise ValueError
+    return start, min(end, size - 1)
+
+
+def _iter_file(path: Path, start: int, end: int, chunk: int = 1 << 20):
+    with open(path, "rb") as f:
+        f.seek(start)
+        left = end - start + 1
+        while left > 0:
+            data = f.read(min(chunk, left))
+            if not data:
+                break
+            left -= len(data)
+            yield data
+
+
+@app.api_route(PMTILES_ROUTE, methods=["GET", "HEAD"])
+async def pmtiles_file(request: Request):
+    try:
+        st = PMTILES_PATH.stat()
+    except OSError:
+        raise HTTPException(404, "syria.pmtiles not found")
+    size = st.st_size
+    etag = f'"{size}-{int(st.st_mtime)}"'
+    headers = {
+        "Accept-Ranges": "bytes",
+        "ETag": etag,
+        "Cache-Control": "public, max-age=3600",
+        "Content-Type": "application/octet-stream",
+    }
+    try:
+        rng = _parse_range(request.headers.get("range", ""), size)
+    except ValueError:
+        return Response(status_code=416, headers={**headers, "Content-Range": f"bytes */{size}"})
+    # If-Range: a stale validator means "send everything"
+    if rng and request.headers.get("if-range") not in (None, etag):
+        rng = None
+
+    if rng:
+        start, end = rng
+        status = 206
+        headers["Content-Range"] = f"bytes {start}-{end}/{size}"
+    else:
+        start, end, status = 0, size - 1, 200
+    headers["Content-Length"] = str(end - start + 1)
+
+    if request.method == "HEAD":
+        return Response(status_code=status, headers=headers)
+    return StreamingResponse(_iter_file(PMTILES_PATH, start, end), status_code=status, headers=headers)
 
 
 @app.get("/api/geocode")
