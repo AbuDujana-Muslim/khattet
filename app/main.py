@@ -5,7 +5,7 @@ Serves the PWA from ./static and exposes a small API:
   GET  /api/config
   GET  /api/geocode?q=...        place search (Nominatim proxy, cached + throttled)
   GET  /api/route?coords=...     road/foot route + turn steps (OSRM proxy)
-  POST /api/assistant            trip assistant (LLM if configured, rules otherwise)
+  POST /api/assistant            scoped daily-route ordering assistant
 No accounts, no database: trips live on the device.
 """
 from __future__ import annotations
@@ -185,7 +185,7 @@ async def config():
         "tile_url": TILE_URL,
         "tile_attribution": TILE_ATTRIBUTION,
         "max_offline_tiles": MAX_OFFLINE_TILES,
-        "ai_engine": "llm" if assistant.llm_enabled() else "builtin",
+        "ai_engine": "builtin",
         "pmtiles": _pmtiles_info(),
     }
 

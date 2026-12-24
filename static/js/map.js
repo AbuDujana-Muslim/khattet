@@ -10,7 +10,7 @@ import * as offline from './offline.js';
 
 let root, map = null, cfg = null, creating = null;
 let pins = [];                       // HTML markers for trip places
-let meMarker = null, meEl = null;
+let meMarker = null, meEl = null, searchMarker = null;
 let dayFilter = 'all';
 let chipsEl, controlsEl, bannerEl, panelEl, emptyEl, locBtn;
 let watchId = null, last = null, following = false, prevFix = null;
@@ -151,6 +151,36 @@ function visibleDays(trip) {
 function pinElement(n, color, target) {
   return h('div', { class: 'pin-wrap', style: { width: '30px', height: '30px' } },
     h('div', { class: 'pin' + (target ? ' target' : ''), style: { '--c': color } }, h('span', { text: n })));
+}
+
+export function currentCenter() {
+  if (map) {
+    const center = map.getCenter();
+    return { lat: center.lat, lng: center.lng };
+  }
+  try {
+    const saved = JSON.parse(localStorage.getItem('khattet:view'));
+    if (Array.isArray(saved) && saved.length === 3 && saved.slice(0, 2).every(Number.isFinite)) {
+      return { lat: saved[0], lng: saved[1] };
+    }
+  } catch (error) {
+    console.warn('Could not read the saved map center', error);
+  }
+  return { lat: 33.5, lng: 36.3 };
+}
+
+export async function showSearchResult(place, { pin = false } = {}) {
+  await ensureMap();
+  map.resize();
+  searchMarker?.remove();
+  searchMarker = null;
+  if (pin) {
+    searchMarker = new Marker({ element: pinElement(1, '#d64545', true), anchor: 'bottom' })
+      .setLngLat([place.lng, place.lat])
+      .addTo(map);
+    searchMarker.getElement().setAttribute('title', place.name || place.display_name || '');
+  }
+  map.easeTo({ center: [place.lng, place.lat], zoom: Math.max(map.getZoom(), 15), duration: 600 });
 }
 
 function redraw() {
